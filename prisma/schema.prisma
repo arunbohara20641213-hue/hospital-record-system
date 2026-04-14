@@ -1,0 +1,121 @@
+// Hospital Record System - Database Schema
+// This Prisma schema defines the data models for patients, doctors, appointments, and users
+
+generator client {
+  // Generate the Prisma Client for Node.js
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // PostgreSQL database connection
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User model for authentication
+// Used for Admin, Doctor, and Receptionist roles
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique // Unique username for login
+  email     String   @unique // Unique email for login
+  password  String   // Hashed password using bcrypt
+  role      Role     @default(RECEPTIONIST) // Role-based access control
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relation: A user can be a doctor
+  doctor    Doctor?
+
+  @@map("users")
+}
+
+// Role enum for user access control
+enum Role {
+  ADMIN      // Full access to all resources
+  DOCTOR     // Access to patients and appointments
+  RECEPTIONIST // Limited access to patients and appointments
+}
+
+// Patient model - Stores patient information
+model Patient {
+  id              Int            @id @default(autoincrement())
+  name            String         // Patient's full name
+  age             Int            // Patient's age
+  gender          String         // Male/Female/Other
+  address         String         // Patient's address
+  phone           String         // Contact phone number
+  email           String?        // Optional email
+  bloodGroup      String         // Blood type (A+, A-, B+, B-, AB+, AB-, O+, O-)
+  medicalHistory  String?        // Previous medical conditions and treatments
+  status          PatientStatus  @default(ACTIVE)
+  admissionDate   DateTime       @default(now())
+  dischargeDate   DateTime?      // Null if patient is still admitted
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  // Relations
+  appointments    Appointment[]   // One patient can have many appointments
+
+  @@map("patients")
+}
+
+// Patient status enum
+enum PatientStatus {
+  ACTIVE      // Currently admitted
+  DISCHARGED  // Released from hospital
+  CRITICAL    // In critical condition
+}
+
+// Doctor model - Stores doctor information
+model Doctor {
+  id              Int          @id @default(autoincrement())
+  name            String       // Doctor's full name
+  specialization  String       // Medical specialization (Cardiology, Neurology, etc.)
+  qualification   String       // Educational qualifications (MD, MBBS, etc.)
+  phone           String       // Contact phone number
+  email           String       // Contact email
+  yearsExperience Int          // Years of professional experience
+  status          DoctorStatus @default(AVAILABLE)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  // Relations
+  userId          Int?         @unique // Optional link to User account
+  user            User?        // One user account per doctor
+  appointments    Appointment[] // One doctor can have many appointments
+
+  @@map("doctors")
+}
+
+// Doctor status enum
+enum DoctorStatus {
+  AVAILABLE  // Can accept new patients
+  BUSY       // Currently with patients
+  ON_LEAVE   // Not available
+}
+
+// Appointment model - Links patients and doctors
+model Appointment {
+  id          Int              @id @default(autoincrement())
+  patientId   Int              // Reference to patient
+  doctorId    Int              // Reference to doctor
+  dateTime    DateTime         // Appointment date and time
+  notes       String?          // Optional notes about the appointment
+  status      AppointmentStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  // Relations
+  patient     Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor      Doctor           @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@map("appointments")
+}
+
+// Appointment status enum
+enum AppointmentStatus {
+  PENDING    // Awaiting appointment
+  COMPLETED  // Appointment finished
+  CANCELLED  // Appointment cancelled
+  NO_SHOW    // Patient did not attend
+}
