@@ -11,7 +11,8 @@
 /build/
 
 # Data files
-/data/*.dat
+/data/
+/test_data_*/
 
 # IDE files
 .vscode/

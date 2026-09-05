@@ -1,37 +1,34 @@
 @echo off
-REM Hospital Record System Build Script for Windows
+REM Hospital Record System build script for Windows (MinGW gcc)
+REM Mirrors the Makefile targets: all, test, clean.
 
-echo Building Hospital Record System...
-echo.
+setlocal
+cd /d "%~dp0"
 
-REM Create directories
-if not exist "obj" mkdir obj
-if not exist "bin" mkdir bin
-if not exist "data" mkdir data
+if not exist bin mkdir bin
+if not exist obj mkdir obj
+if not exist data mkdir data
 
-REM Compile source files
-echo Compiling patient.c...
-gcc -Wall -Wextra -g -I./include -c src/patient.c -o obj/patient.o
+set CFLAGS=-std=c99 -Wall -Wextra -Wpedantic -g -Iinclude
+set CORE=src/common.c src/util.c src/datetime.c src/ui.c src/idgen.c src/vectors.c src/patient.c src/doctor.c src/appointment.c src/visit.c src/medical_record.c src/prescription.c src/lab_test.c src/hospital.c src/storage.c src/storage_file.c
 
-echo Compiling doctor.c...
-gcc -Wall -Wextra -g -I./include -c src/doctor.c -o obj/doctor.o
+echo Building bin\hospital_system.exe ...
+gcc %CFLAGS% src/main.c %CORE% -o bin/hospital_system.exe
+if errorlevel 1 goto :error
 
-echo Compiling appointment.c...
-gcc -Wall -Wextra -g -I./include -c src/appointment.c -o obj/appointment.o
+echo Building bin\hospital_tests.exe ...
+gcc %CFLAGS% tests/*.c %CORE% -o bin/hospital_tests.exe
+if errorlevel 1 goto :error
 
-echo Compiling hospital.c...
-gcc -Wall -Wextra -g -I./include -c src/hospital.c -o obj/hospital.o
-
-echo Compiling main.c...
-gcc -Wall -Wextra -g -I./include -c src/main.c -o obj/main.o
-
-REM Link object files
-echo Linking...
-gcc obj/*.o -o bin/hospital_system.exe
+echo Running tests ...
+bin\hospital_tests.exe
+if errorlevel 1 goto :error
 
 echo.
-echo Build completed successfully!
-echo Executable: bin/hospital_system.exe
+echo Build and tests OK. Executable: bin\hospital_system.exe
+goto :eof
+
+:error
 echo.
-echo To run the program, execute: bin/hospital_system.exe
-pause
+echo BUILD OR TESTS FAILED.
+exit /b 1

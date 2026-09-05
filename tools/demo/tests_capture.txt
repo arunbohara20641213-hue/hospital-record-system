@@ -1,0 +1,49 @@
+========================================
+Hospital Record System - test suite
+========================================
+
+--- util ---
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+
+--- datetime ---
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+
+--- vector ---
+    ok
+    ok
+    ok
+    ok
+
+--- hospital ---
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+    ok
+
+========================================
+Tests passed: 34, failed: 0
+========================================

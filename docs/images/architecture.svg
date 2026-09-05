@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="470" viewBox="0 0 760 470" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="760" height="470" fill="#0b1220"/>
+  <!-- heading -->
+  <text x="30" y="34" fill="#4dd8e6" font-size="18" font-weight="700">Hospital Record System — architecture</text>
+
+  <!-- CLI box -->
+  <rect x="30" y="60" width="430" height="58" rx="8" fill="#16213c" stroke="#4dd8e6"/>
+  <text x="50" y="84" fill="#e9eefb" font-size="14" font-weight="700">Terminal UI</text>
+  <text x="50" y="104" fill="#9fb0d0" font-size="12">main.c · ui.c — colored menus, tables, pagination, confirmations</text>
+
+  <!-- service core -->
+  <rect x="30" y="140" width="430" height="86" rx="8" fill="#16213c" stroke="#2c3a55"/>
+  <text x="50" y="164" fill="#e9eefb" font-size="14" font-weight="700">Service core</text>
+  <text x="50" y="184" fill="#9fb0d0" font-size="12">hospital.c + patient / doctor / appointment</text>
+  <text x="50" y="201" fill="#9fb0d0" font-size="12">+ visit / medical_record / prescription / lab_test</text>
+  <text x="50" y="218" fill="#9fb0d0" font-size="12">business rules: unique IDs, double-booking checks, timeline</text>
+
+  <!-- storage interface -->
+  <rect x="30" y="248" width="430" height="50" rx="8" fill="#0e1a30" stroke="#5d6d8c"/>
+  <text x="50" y="272" fill="#e9eefb" font-size="13" font-weight="700">storage.h — Storage vtable interface</text>
+  <text x="50" y="288" fill="#9fb0d0" font-size="11">core never touches files; backends plug in</text>
+
+  <!-- storage impls -->
+  <rect x="30" y="320" width="205" height="66" rx="8" fill="#16213c" stroke="#3aa06b"/>
+  <text x="45" y="342" fill="#55d98c" font-size="12" font-weight="700">storage_file.c</text>
+  <text x="45" y="360" fill="#9fb0d0" font-size="11">versioned binary snapshot</text>
+  <text x="45" y="376" fill="#9fb0d0" font-size="11">data/hospital.hsd</text>
+
+  <rect x="255" y="320" width="205" height="66" rx="8" fill="#16213c" stroke="#5d6d8c"/>
+  <text x="270" y="342" fill="#9fb0d0" font-size="12" font-weight="700">storage_sqlite.c</text>
+  <text x="270" y="360" fill="#9fb0d0" font-size="11">SQLite (roadmap, Phase 5)</text>
+  <text x="270" y="376" fill="#9fb0d0" font-size="11">data/hospital.db</text>
+
+  <!-- arrows -->
+  <line x1="245" y1="89" x2="245" y2="139" stroke="#3a4a6b" stroke-width="2"/>
+  <line x1="245" y1="226" x2="245" y2="247" stroke="#3a4a6b" stroke-width="2"/>
+  <line x1="132" y1="298" x2="132" y2="319" stroke="#3a4a6b" stroke-width="2"/>
+  <line x1="357" y1="298" x2="357" y2="319" stroke="#3a4a6b" stroke-width="2"/>
+
+  <!-- REST API branch -->
+  <rect x="500" y="140" width="230" height="150" rx="8" fill="#16213c" stroke="#ffcf5c"/>
+  <text x="520" y="164" fill="#ffcf5c" font-size="13" font-weight="700">REST API (optional)</text>
+  <text x="520" y="183" fill="#9fb0d0" font-size="11">Node.js · Express · Prisma</text>
+  <text x="520" y="200" fill="#9fb0d0" font-size="11">/api/auth /api/patients</text>
+  <text x="520" y="217" fill="#9fb0d0" font-size="11">/api/doctors /api/appointments</text>
+  <text x="520" y="240" fill="#5d6d8c" font-size="11">docs/API.md · QUICKSTART.md</text>
+  <line x1="500" y1="220" x2="462" y2="180" stroke="#3a4a6b" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+  <!-- testing box -->
+  <rect x="30" y="408" width="700" height="46" rx="8" fill="#0e1a30" stroke="#2c3a55"/>
+  <text x="50" y="430" fill="#e9eefb" font-size="13" font-weight="700">Validation</text>
+  <text x="50" y="445" fill="#9fb0d0" font-size="11">tests/ — 34 tests · make test · make asan (ASan+UBSan) · CI on GitHub Actions</text>
+</svg>

@@ -1,47 +1,58 @@
 #ifndef PATIENT_H
 #define PATIENT_H
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <time.h>
+/*
+ * patient.h - Patient record.
+ *
+ * Phase 2 additions: allergies, emergency contact, created/updated
+ * timestamps, and the PATIENT_ARCHIVED status. Patients are never
+ * deleted - they are archived so their history remains queryable.
+ */
 
-#define MAX_NAME_LENGTH 100
-#define MAX_ADDRESS_LENGTH 200
-#define MAX_PHONE_LENGTH 20
-#define MAX_EMAIL_LENGTH 100
-#define MAX_MEDICAL_HISTORY_LENGTH 500
+#include <time.h>
+#include "common.h"
 
 typedef enum {
-    ACTIVE,
-    DISCHARGED,
-    CRITICAL
+    PATIENT_ACTIVE = 0,
+    PATIENT_DISCHARGED = 1,
+    PATIENT_CRITICAL = 2,
+    PATIENT_ARCHIVED = 3
 } PatientStatus;
 
 typedef struct {
     int id;
-    char name[MAX_NAME_LENGTH];
+    char name[HS_NAME_LEN];
     int age;
-    char gender[10];
-    char address[MAX_ADDRESS_LENGTH];
-    char phone[MAX_PHONE_LENGTH];
-    char email[MAX_EMAIL_LENGTH];
-    char blood_group[5];
-    char medical_history[MAX_MEDICAL_HISTORY_LENGTH];
+    char gender[HS_GENDER_LEN];
+    char address[HS_ADDRESS_LEN];
+    char phone[HS_PHONE_LEN];
+    char email[HS_EMAIL_LEN];
+    char blood_group[HS_BLOOD_LEN];
+    char allergies[HS_NOTES_LEN];
+    char emergency_name[HS_NAME_LEN];
+    char emergency_phone[HS_PHONE_LEN];
+    char medical_history[HS_HISTORY_LEN];
     PatientStatus status;
-    time_t admission_date;
-    time_t discharge_date;
+    time_t created_at;
+    time_t updated_at;
 } Patient;
 
-// Function declarations
 Patient* create_patient(int id, const char* name, int age, const char* gender,
-                        const char* address, const char* phone, const char* email,
-                        const char* blood_group, const char* medical_history);
+                        const char* address, const char* phone,
+                        const char* email, const char* blood_group,
+                        const char* allergies, const char* emergency_name,
+                        const char* emergency_phone,
+                        const char* medical_history);
 
 void free_patient(Patient* patient);
 void print_patient(const Patient* patient);
-int save_patient_to_file(const Patient* patient, const char* filename);
-Patient* load_patient_from_file(const char* filename, int patient_id);
+
+const char* patient_status_str(PatientStatus status);
+
+/* Update the lifecycle status. Interactions with open visits are
+ * handled by the hospital service, not here. */
 int update_patient_status(Patient* patient, PatientStatus new_status);
 
-#endif // PATIENT_H
+void patient_set_updated(Patient* patient);
+
+#endif /* PATIENT_H */

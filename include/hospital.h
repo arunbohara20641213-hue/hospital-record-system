@@ -1,58 +1,158 @@
 #ifndef HOSPITAL_H
 #define HOSPITAL_H
 
-#include "patient.h"
-#include "doctor.h"
-#include "appointment.h"
+/*
+ * hospital.h - Service container and business rules.
+ *
+ * Holds dynamic collections (no fixed 1000/100/5000 limits anymore) and
+ * implements the workflows: unique IDs, searches, appointment conflict
+ * detection, admissions, medical records and the patient timeline.
+ *
+ * Core rule: functions here NEVER print. They return HsStatus codes;
+ * the UI layer renders messages.
+ */
 
-#define MAX_PATIENTS 1000
-#define MAX_DOCTORS 100
-#define MAX_APPOINTMENTS 5000
-#define HOSPITAL_NAME_LENGTH 100
+#include "common.h"
+#include "idgen.h"
+#include "datetime.h"
+#include "vectors.h"
 
-typedef struct {
-    char name[HOSPITAL_NAME_LENGTH];
-    char address[MAX_ADDRESS_LENGTH];
-    char phone[MAX_PHONE_LENGTH];
-    
-    Patient* patients[MAX_PATIENTS];
-    int patient_count;
-    
-    Doctor* doctors[MAX_DOCTORS];
-    int doctor_count;
-    
-    Appointment* appointments[MAX_APPOINTMENTS];
-    int appointment_count;
+typedef struct Hospital {
+    char name[HS_NAME_LEN];
+    char address[HS_ADDRESS_LEN];
+    char phone[HS_PHONE_LEN];
+
+    vec_patient_ptr patients;
+    vec_doctor_ptr doctors;
+    vec_appointment_ptr appointments;
+    vec_visit_ptr visits;
+    vec_medrec_ptr medical_records;
+    vec_presc_ptr prescriptions;
+    vec_lab_ptr lab_tests;
+
+    IdRegistry ids;
 } Hospital;
 
-// Function declarations
-Hospital* create_hospital(const char* name, const char* address, const char* phone);
-void free_hospital(Hospital* hospital);
+Hospital* create_hospital(const char* name, const char* address,
+                          const char* phone);
+void free_hospital(Hospital* h);
 
-// Patient management
-int add_patient(Hospital* hospital, Patient* patient);
-Patient* get_patient(Hospital* hospital, int patient_id);
-int remove_patient(Hospital* hospital, int patient_id);
-void list_all_patients(const Hospital* hospital);
+/* Re-seed every ID counter from the highest existing record ID.
+ * Called after storage_load() so newly generated IDs never collide. */
+void hospital_seed_ids(Hospital* h);
 
-// Doctor management
-int add_doctor(Hospital* hospital, Doctor* doctor);
-Doctor* get_doctor(Hospital* hospital, int doctor_id);
-int remove_doctor(Hospital* hospital, int doctor_id);
-void list_all_doctors(const Hospital* hospital);
+/* Free every record held by the hospital but keep the container itself
+ * (name/address/phone). Used by storage_load() before replacing data. */
+void hospital_clear(Hospital* h);
 
-// Appointment management
-int schedule_appointment(Hospital* hospital, Appointment* appointment);
-Appointment* get_appointment(Hospital* hospital, int appointment_id);
-void list_appointments_by_patient(const Hospital* hospital, int patient_id);
-void list_appointments_by_doctor(const Hospital* hospital, int doctor_id);
+/* ---------------- patients ---------------- */
 
-// Search functions
-Patient* search_patient_by_name(const Hospital* hospital, const char* name);
-Doctor* search_doctor_by_specialization(const Hospital* hospital, const char* specialization);
+/* Takes ownership of the patient on success; on failure the caller
+ * keeps ownership (see main.c for the free-on-error pattern). */
+HsStatus add_patient(Hospital* h, Patient* patient);
+Patient* get_patient(const Hospital* h, int patient_id);
 
-// Data persistence
-int save_hospital_data(const Hospital* hospital, const char* data_dir);
-int load_hospital_data(Hospital* hospital, const char* data_dir);
+/* Soft delete: sets PATIENT_ARCHIVED. Returns HS_ERR_NOT_FOUND if the
+ * patient does not exist, HS_OK otherwise. */
+HsStatus archive_patient(Hospital* h, int patient_id);
 
-#endif // HOSPITAL_H
+/* Search helpers append shared pointers (not copies) to `out`.
+ * The caller must vec_*_clear(out) afterwards. Matching is
+ * case-insensitive; name is a substring match. */
+void find_patients_by_name(const Hospital* h, const char* query,
+                           vec_patient_ptr* out);
+void find_patients_by_phone(const Hospital* h, const char* phone,
+                            vec_patient_ptr* out);
+void find_patients_by_blood(const Hospital* h, const char* blood,
+                            vec_patient_ptr* out);
+
+/* ---------------- doctors ---------------- */
+
+HsStatus add_doctor(Hospital* h, Doctor* doctor);
+Doctor* get_doctor(const Hospital* h, int doctor_id);
+HsStatus archive_doctor(Hospital* h, int doctor_id);
+void find_doctors_by_specialization(const Hospital* h, const char* query,
+                                    vec_doctor_ptr* out);
+
+/* ---------------- appointments ---------------- */
+
+/* Full validation: patient/doctor must exist and not be archived, the
+ * doctor must work at that time, and neither the doctor nor the patient
+ * may have an overlapping scheduled appointment (HS_ERR_CONFLICT). */
+HsStatus schedule_appointment(Hospital* h, Appointment* appt);
+
+Appointment* get_appointment(const Hospital* h, int appointment_id);
+/* Move a scheduled appointment; re-checks conflicts and working hours. */
+HsStatus reschedule_appointment(Hospital* h, int appointment_id,
+                                time_t new_when);
+
+/* Status transitions; each stamps updated_at and validates the current
+ * state (e.g. cancelling an already-completed appointment fails with
+ * HS_ERR_STATE). */
+HsStatus cancel_appointment(Hospital* h, int appointment_id,
+                            const char* reason);
+HsStatus complete_appointment(Hospital* h, int appointment_id);
+HsStatus no_show_appointment(Hospital* h, int appointment_id);
+
+/* Listing helpers append shared pointers to `out` (vec_*_clear after). */
+void appointments_by_patient(const Hospital* h, int patient_id,
+                             vec_appointment_ptr* out);
+void appointments_by_doctor(const Hospital* h, int doctor_id,
+                            vec_appointment_ptr* out);
+void appointments_today(const Hospital* h, vec_appointment_ptr* out);
+void appointments_by_doctor_day(const Hospital* h, int doctor_id,
+                                const DateTime* day,
+                                vec_appointment_ptr* out);
+
+/* ---------------- visits (admission/discharge history) ---------------- */
+
+/* Opens a visit and sets the patient status to ACTIVE (or keeps
+ * CRITICAL if already critical). */
+HsStatus admit_patient(Hospital* h, int patient_id, const char* reason);
+
+/* Closes the most recent open visit and sets status DISCHARGED. */
+HsStatus discharge_patient(Hospital* h, int patient_id);
+
+void visits_by_patient(const Hospital* h, int patient_id,
+                       vec_visit_ptr* out);
+
+/* ---------------- medical records / prescriptions / labs ---------------- */
+
+HsStatus add_medical_record(Hospital* h, MedicalRecord* rec);
+void records_by_patient(const Hospital* h, int patient_id,
+                        vec_medrec_ptr* out);
+
+HsStatus add_prescription(Hospital* h, Prescription* presc);
+void prescriptions_by_patient(const Hospital* h, int patient_id,
+                              vec_presc_ptr* out);
+
+HsStatus add_lab_test(Hospital* h, LabTest* lab);
+LabTest* get_lab_test(const Hospital* h, int lab_id);
+void labs_by_patient(const Hospital* h, int patient_id, vec_lab_ptr* out);
+
+/* ---------------- patient timeline ---------------- */
+
+typedef enum {
+    TL_REGISTERED,
+    TL_VISIT,
+    TL_APPOINTMENT,
+    TL_DIAGNOSIS,
+    TL_PRESCRIPTION,
+    TL_LAB
+} TimelineKind;
+
+typedef struct {
+    TimelineKind kind;
+    time_t when;
+    int ref_id;
+    char summary[HS_SUMMARY_LEN];
+} TimelineEvent;
+
+/* Chronological (ascending) merge of registration, visits,
+ * appointments, diagnoses, prescriptions and lab tests for one patient.
+ * Caller frees the returned array with free(). */
+HsStatus build_patient_timeline(const Hospital* h, int patient_id,
+                                TimelineEvent** out_events,
+                                size_t* out_count);
+
+#endif /* HOSPITAL_H */

@@ -1,0 +1,93 @@
+2
+1
+Dr. Alice Smith
+Cardiology
+MD, FACC
+555-0100
+alice@hospital.com
+12
+150
+2
+1
+0
+1
+1
+John Q. Public
+45
+Male
+123 Main Street, Springfield
+555-6789
+
+O+
+Penicillin (rash)
+Jane Public
+555-9999
+Hypertension since 2020
+6
+0
+0
+3
+1
+1
+1
+2026-09-16
+10:00
+30
+Routine cardiology checkup
+1
+1
+1
+2026-09-16
+11:00
+30
+Follow-up: review ECG and lipid results
+2
+1
+0
+4
+1
+1
+1
+1
+1
+Stable hypertension; mild sinus bradycardia
+ECG normal. Continue current medication. Low-sodium diet advised.
+3
+1
+1
+1
+1
+
+Aspirin
+81 mg
+1x/day
+90
+90
+Metoprolol
+25 mg
+2x/day
+90
+180
+
+5
+1
+1
+1
+1
+Lipid Panel
+6
+1
+LDL 110 mg/dL; HDL 45 mg/dL; Triglycerides 120 mg/dL
+4
+1
+8
+1
+0
+1
+3
+1
+John Q
+0
+0
+5
+0
